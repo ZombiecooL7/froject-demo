@@ -193,12 +193,12 @@ class SchedulingService:
 
         return proposals
 
-       def scheduleMeeting(
+    def scheduleMeeting(
         self,
         actorId: str,
         request: MeetingRequest,
         slot: MeetingSlot,
-        ) -> Event:
+    ) -> Event:
         """Create an event if the selected slot is still available."""
         self._validate_request(request)
         self._validate_slot(request, slot)
