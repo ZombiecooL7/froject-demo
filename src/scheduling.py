@@ -193,24 +193,39 @@ class SchedulingService:
 
         return proposals
 
-    def scheduleMeeting(
+       def scheduleMeeting(
         self,
         actorId: str,
         request: MeetingRequest,
         slot: MeetingSlot,
     ) -> Event:
-        """Create an event only if the selected slot is still available."""
+        """Create an event if the selected slot is still available."""
         self._validate_request(request)
         self._validate_slot(request, slot)
         self._access.authorize(actorId, request.projectId, "event:write")
+        self._access.authorize(actorId, request.projectId, "project:read")
 
-        available_slots = self.proposeMeetingSlots(actorId, request)
-        if not any(
-            item.startsAt == slot.startsAt and item.endsAt == slot.endsAt
-            for item in available_slots
+        members = self._selected_members(actorId, request)
+        busy_slots = self._get_busy_slots(actorId, request)
+
+        working_start, working_end = self._common_working_range(
+            slot.startsAt.date(),
+            request,
+            members,
+        )
+        within_working_hours = (
+            working_start <= slot.startsAt
+            and slot.endsAt <= working_end
+        )
+
+        if not within_working_hours or self._is_busy(
+            slot.startsAt,
+            slot.endsAt,
+            busy_slots,
         ):
             raise ValidationError(
-                "Selected slot is no longer available or was not proposed."
+                "Selected slot is outside working hours "
+                "or no longer available."
             )
 
         return self._calendar.createEvent(
