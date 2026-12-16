@@ -7,9 +7,7 @@
   <meta name="description" content="AI-управляемое пространство для координации команды: задачи, календарь, аналитика, почта и тикеты в одном месте.">
   <meta name="theme-color" content="#0F1115">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230F1115'/%3E%3Ccircle cx='32' cy='32' r='14' fill='%233D8B68'/%3E%3C/svg%3E">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link href="vendor/fonts.css" rel="stylesheet">
   <link rel="stylesheet" href="landing.css">
 </head>
 <body>
@@ -23,7 +21,7 @@
   <!-- NAVIGATION -->
   <header class="nav">
     <a class="brand" href="#top">
-      <span class="brand-mark"></span>
+      <img src="logo.png" alt="Froject" class="brand-logo-img">
       <span class="brand-name">Froject</span>
       <span class="brand-tag">BETA</span>
     </a>
@@ -38,7 +36,7 @@
       <button class="btn-ghost" data-auth="login">Войти</button>
       <button class="btn-primary" data-auth="register">Начать бесплатно</button>
     </div>
-    <button class="nav-burger" id="nav-burger" aria-label="Меню">☰</button>
+    <button class="nav-burger" id="nav-burger" aria-label="Меню">≡</button>
   </header>
 
   <!-- HERO -->
@@ -73,11 +71,11 @@
         </div>
         <div class="preview-grid">
           <div class="prev-side">
-            <div class="ps-item active">⬢ Главная</div>
-            <div class="ps-item">📅 Календарь</div>
-            <div class="ps-item">✓ Задачи</div>
-            <div class="ps-item">📊 Аналитика</div>
-            <div class="ps-item">✉ Почта</div>
+            <div class="ps-item active"><span class="ps-i" data-icon="home"></span> Главная</div>
+            <div class="ps-item"><span class="ps-i" data-icon="calendar"></span> Календарь</div>
+            <div class="ps-item"><span class="ps-i" data-icon="check"></span> Задачи</div>
+            <div class="ps-item"><span class="ps-i" data-icon="wave"></span> Аналитика</div>
+            <div class="ps-item"><span class="ps-i" data-icon="mail"></span> Почта</div>
           </div>
           <div class="prev-main">
             <div class="prev-kpis">
@@ -99,7 +97,7 @@
               </svg>
             </div>
             <div class="prev-ai">
-              <span class="ai-i">✦</span>
+              <span class="ai-i" data-icon="spark"></span>
               <div>
                 <div class="ai-t">AI · Smart Scheduling</div>
                 <div class="ai-d">Найдено окно для синка: <b>чт 12:30</b> — без конфликтов и фокус-слотов.</div>
@@ -129,22 +127,22 @@
     </div>
     <div class="features-grid">
       <article class="feature glass-card">
-        <div class="f-ico">✦</div>
+        <div class="f-ico" data-icon="spark"></div>
         <h3>AI-управление</h3>
         <p>Алгоритмы Smart Scheduling и Auto-Priority анализируют загрузку, дедлайны и фокус-слоты — и подсказывают, что делать сейчас.</p>
       </article>
       <article class="feature glass-card">
-        <div class="f-ico">⚡</div>
+        <div class="f-ico" data-icon="bolt"></div>
         <h3>Скорость как фича</h3>
         <p>Хоткеи, command bar, контекстное меню по правой кнопке. От мысли до действия — один шаг.</p>
       </article>
       <article class="feature glass-card">
-        <div class="f-ico">⛯</div>
+        <div class="f-ico" data-icon="wave"></div>
         <h3>Реальное время</h3>
         <p>Команда видит изменения мгновенно: статусы задач, новые тикеты, входящие письма — всё в одном интерфейсе.</p>
       </article>
       <article class="feature glass-card">
-        <div class="f-ico">🛡</div>
+        <div class="f-ico" data-icon="lock"></div>
         <h3>Корпоративный контроль</h3>
         <p>Роли, доступы, аудит, SSO. Базовый юзер не сломает структуру проекта — а менеджер видит всё.</p>
       </article>
@@ -160,7 +158,7 @@
     </div>
     <div class="modules-grid">
       <article class="module">
-        <div class="m-ico calendar-ico">📅</div>
+        <div class="m-ico calendar-ico" data-icon="calendar"></div>
         <h3>Calendar</h3>
         <p>Недельный grid, события с типами (встречи, дедлайны, фокус-слоты, личное), Smart Scheduling находит окно за секунды.</p>
         <ul class="m-list">
@@ -170,7 +168,7 @@
         </ul>
       </article>
       <article class="module">
-        <div class="m-ico crm-ico">⛓</div>
+        <div class="m-ico crm-ico" data-icon="target"></div>
         <h3>CRM</h3>
         <p>Воронка сделок, контакты, активность. Каждый клиент — карточка с историей коммуникации и предсказанием конверсии.</p>
         <ul class="m-list">
@@ -180,7 +178,7 @@
         </ul>
       </article>
       <article class="module">
-        <div class="m-ico analytics-ico">📊</div>
+        <div class="m-ico analytics-ico" data-icon="wave"></div>
         <h3>Analytics</h3>
         <p>Дашборд эффективности: задачи в срок, среднее время решения, фокус-часы, риски дедлайнов. Минималистично.</p>
         <ul class="m-list">
@@ -190,7 +188,7 @@
         </ul>
       </article>
       <article class="module">
-        <div class="m-ico team-ico">👥</div>
+        <div class="m-ico team-ico" data-icon="users"></div>
         <h3>Team Management</h3>
         <p>Роли, загрузка, фокус-окна, отпуска. Видно, кто перегружен, у кого тихий день и кто сейчас «в потоке».</p>
         <ul class="m-list">
@@ -200,7 +198,7 @@
         </ul>
       </article>
       <article class="module">
-        <div class="m-ico mail-ico">✉</div>
+        <div class="m-ico mail-ico" data-icon="mail"></div>
         <h3>Froject Mail</h3>
         <p>Встроенная почта в формате <code>user@fmail.ru</code>. Папки, фильтры, ответы, отправка — без переключения вкладок.</p>
         <ul class="m-list">
@@ -210,7 +208,7 @@
         </ul>
       </article>
       <article class="module">
-        <div class="m-ico tickets-ico">🎫</div>
+        <div class="m-ico tickets-ico" data-icon="ticket"></div>
         <h3>Support &amp; Tickets</h3>
         <p>Тикет-система с приоритетами, статусами и мини-чатом. Внешние клиенты или внутренний саппорт — на ваш выбор.</p>
         <ul class="m-list">
@@ -231,28 +229,28 @@
     </div>
     <div class="ai-grid">
       <div class="ai-card glass-card large">
-        <div class="ai-icon-big">✦</div>
+        <div class="ai-icon-big" data-icon="spark"></div>
         <h3>Smart Scheduling</h3>
         <p>Находит окна для встреч, учитывая занятость, фокус-слоты и личное время участников. Никаких «давайте созвонимся, когда удобно».</p>
         <div class="ai-meta">экономит <b>~3 часа</b> в неделю</div>
       </div>
       <div class="ai-card glass-card">
-        <div class="ai-icon">⚙</div>
+        <div class="ai-icon" data-icon="settings"></div>
         <h3>Auto-Priority</h3>
         <p>Сортирует задачи по сроку, важности проекта и активности коллег.</p>
       </div>
       <div class="ai-card glass-card">
-        <div class="ai-icon">📈</div>
+        <div class="ai-icon" data-icon="wave"></div>
         <h3>Productivity Insights</h3>
         <p>Еженедельный отчёт: куда уходит время команды, где зоны риска, что улучшить.</p>
       </div>
       <div class="ai-card glass-card">
-        <div class="ai-icon">⌖</div>
+        <div class="ai-icon" data-icon="target"></div>
         <h3>Auto-Deadlines</h3>
         <p>AI предлагает разумные дедлайны на основе оценок и истории команды.</p>
       </div>
       <div class="ai-card glass-card">
-        <div class="ai-icon">⌗</div>
+        <div class="ai-icon" data-icon="mail"></div>
         <h3>Mail Triage</h3>
         <p>Сортировка входящих по важности и предложенные ответы в один клик.</p>
       </div>
@@ -350,7 +348,7 @@
           <div><b>2k+</b><span>команд</span></div>
           <div><b>180+</b><span>стран</span></div>
           <div><b>98%</b><span>retention</span></div>
-          <div><b>4.8★</b><span>оценка</span></div>
+          <div><b>4.8<span class="star-i">&#9733;</span></b><span>оценка</span></div>
         </div>
       </div>
       <div class="about-visual glass-card">
@@ -452,14 +450,14 @@
           </div>
           <h3 class="auth-pitch">AI-управляемая работа.<br>В одном окне.</h3>
           <ul class="auth-bullets">
-            <li><span class="ab-i">✦</span> Smart Scheduling без созвонов «давайте определимся»</li>
-            <li><span class="ab-i">⚡</span> Контекст задач, календарь, почта в одной среде</li>
-            <li><span class="ab-i">📊</span> Аналитика и прогнозы — встроено</li>
-            <li><span class="ab-i">🛡</span> Роли, доступы, SLA</li>
+            <li><span class="ab-i" data-icon="spark"></span> Smart Scheduling без созвонов «давайте определимся»</li>
+            <li><span class="ab-i" data-icon="bolt"></span> Контекст задач, календарь, почта в одной среде</li>
+            <li><span class="ab-i" data-icon="wave"></span> Аналитика и прогнозы — встроено</li>
+            <li><span class="ab-i" data-icon="lock"></span> Роли, доступы, SLA</li>
           </ul>
           <div class="auth-trust">
             <span class="trust-pill">2k+ команд</span>
-            <span class="trust-pill">4.8★ рейтинг</span>
+            <span class="trust-pill">4.8<span class="star-i">&#9733;</span> рейтинг</span>
             <span class="trust-pill">14 дней бесплатно</span>
           </div>
         </div>
@@ -526,6 +524,7 @@
     </div>
   </div>
 
+  <script src="froject-icons.js"></script>
   <script src="landing.js" defer></script>
 </body>
 </html>

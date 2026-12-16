@@ -266,6 +266,16 @@ document.addEventListener("DOMContentLoaded", () => {
   ];
 
   let slotIndex = 0;
+  let weekOffset = 0; // 0 = current week, -1 prev, +1 next
+
+  function mondayOf(offset) {
+    const now = new Date();
+    const day = (now.getDay() + 6) % 7; // 0 = Monday
+    const monday = new Date(now);
+    monday.setDate(now.getDate() - day + offset * 7);
+    monday.setHours(0, 0, 0, 0);
+    return monday;
+  }
 
   function renderAuto() {
     if (!autoList) return;
@@ -292,9 +302,20 @@ document.addEventListener("DOMContentLoaded", () => {
     const hours = [];
     for (let h = startHour; h < endHour; h++) hours.push(h);
 
+    const monday = mondayOf(weekOffset);
+    const dayDates = days.map((_, i) => {
+      const d = new Date(monday);
+      d.setDate(monday.getDate() + i);
+      return d;
+    });
+    const todayStr = new Date().toDateString();
+
     const headRow = [
       `<div class="cal-cell header"></div>`,
-      ...days.map((d) => `<div class="cal-cell header"><span class="strong">${d}</span><span class="muted"> </span></div>`)
+      ...days.map((d, i) => {
+        const isToday = dayDates[i].toDateString() === todayStr;
+        return `<div class="cal-cell header${isToday ? ' is-today' : ''}"><span class="strong">${d}</span><span class="muted">${dayDates[i].getDate()}</span></div>`;
+      })
     ].join("");
 
     const body = hours.map((h) => {
@@ -306,30 +327,51 @@ document.addEventListener("DOMContentLoaded", () => {
     }).join("");
 
     weekGrid.innerHTML = headRow + body;
+    // animate week transition
+    weekGrid.classList.remove('week-animate');
+    void weekGrid.offsetWidth;
+    weekGrid.classList.add('week-animate');
 
+    // events only on the current (offset 0) week in this demo
     const slots = weekGrid.querySelectorAll(".cal-slot");
-    slots.forEach((slot) => {
-      const day = Number(slot.dataset.day);
-      const hour = Number(slot.dataset.hour);
-
-      const evs = calEvents.filter((e) => e.day === day && Number(e.start.split(":")[0]) === hour);
-      evs.forEach((e) => {
-        const minutes = Number(e.start.split(":")[1] || 0);
-        const top = (minutes / 60) * 100;
-        const height = (e.dur / 60) * 100;
-
-        const el = document.createElement("div");
-        el.className = `event ${e.type}`;
-        el.style.top = `${top}%`;
-        el.style.height = `${Math.max(60, height)}%`;
-        el.innerHTML = `<span class="t">${escapeHtml(e.title)}</span><span class="s">${escapeHtml(e.sub)}</span>`;
-        slot.appendChild(el);
+    if (weekOffset === 0) {
+      slots.forEach((slot) => {
+        const day = Number(slot.dataset.day);
+        const hour = Number(slot.dataset.hour);
+        const evs = calEvents.filter((e) => e.day === day && Number(e.start.split(":")[0]) === hour);
+        evs.forEach((e) => {
+          const minutes = Number(e.start.split(":")[1] || 0);
+          const top = (minutes / 60) * 100;
+          const height = (e.dur / 60) * 100;
+          const el = document.createElement("div");
+          el.className = `event ${e.type}`;
+          el.style.top = `${top}%`;
+          el.style.height = `${Math.max(60, height)}%`;
+          el.innerHTML = `<span class="t">${escapeHtml(e.title)}</span><span class="s">${escapeHtml(e.sub)}</span>`;
+          slot.appendChild(el);
+        });
       });
-    });
+    }
 
-    if (weekRange) weekRange.textContent = "Неделя • 09–15 декабря";
+    if (weekRange) {
+      const sunday = new Date(monday);
+      sunday.setDate(monday.getDate() + 6);
+      const fmt = (d) => d.toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
+      const label = weekOffset === 0 ? "Эта неделя" : (weekOffset < 0 ? "Прошлая неделя" : "Следующая неделя");
+      weekRange.textContent = `${fmt(monday)} – ${fmt(sunday)}`;
+    }
     if (window.feather) feather.replace();
   }
+
+  // Week navigation arrows
+  document.getElementById("prev-week")?.addEventListener("click", () => {
+    weekOffset -= 1;
+    renderWeek();
+  });
+  document.getElementById("next-week")?.addEventListener("click", () => {
+    weekOffset += 1;
+    renderWeek();
+  });
 
   suggestMeeting?.addEventListener("click", () => {
     slotIndex = (slotIndex + 1) % meetingSlots.length;
@@ -2004,7 +2046,14 @@ document.addEventListener("DOMContentLoaded", () => {
     if (mailSection.classList.contains('active')) setTimeout(maybeShowMailBanner, 400);
   }
   // Wire banner buttons
-  document.getElementById('mwb-accept')?.addEventListener('click', () => closeMailBanner(true));
+  document.getElementById('mwb-accept')?.addEventListener('click', (e) => {
+    const btn = e.currentTarget;
+    // mark as seen so it won't reappear
+    localStorage.setItem('froject_mail_seen', '1');
+    // smooth press + fade, then dismiss and stay in the mailbox
+    btn.style.transform = 'scale(0.96)';
+    setTimeout(() => { btn.style.transform = ''; closeMailBanner(true); }, 140);
+  });
   document.getElementById('mwb-skip')?.addEventListener('click', () => closeMailBanner(false));
   document.getElementById('mwb-close')?.addEventListener('click', () => closeMailBanner(false));
   document.querySelector('#mail-welcome-banner .mwb-backdrop')?.addEventListener('click', () => closeMailBanner(false));
@@ -2049,4 +2098,333 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById('mail-star-btn').classList.toggle('starred', m.starred);
     renderMail();
   });
+
+  /* ==========================================================
+     DATA-ICON RENDERER — fills [data-icon] with inline SVG
+     ========================================================== */
+  function renderDataIcons(root) {
+    (root || document).querySelectorAll('[data-icon]').forEach(el => {
+      if (el.dataset.iconDone) return;
+      const name = el.dataset.icon;
+      if (window.fIcon && window.FrojectIcons && window.FrojectIcons[name]) {
+        el.innerHTML = window.fIcon(name);
+        el.dataset.iconDone = '1';
+      }
+    });
+  }
+  renderDataIcons(document);
+  // also re-run on dynamic content
+  const iconObs = new MutationObserver((muts) => {
+    muts.forEach(mt => mt.addedNodes.forEach(node => {
+      if (node.nodeType === 1) renderDataIcons(node);
+    }));
+  });
+  iconObs.observe(document.body, { childList: true, subtree: true });
+
+  /* ==========================================================
+     PROFILE EDITING — name / email / avatar upload
+     ========================================================== */
+  function getAvatarGlyph(s) {
+    // returns HTML for avatar: uploaded image, or icon, or first letter
+    if (s && s.avatarImg) return `<img src="${s.avatarImg}" alt="avatar" class="av-img">`;
+    if (s && s.avatarIcon && window.FrojectIcons[s.avatarIcon]) return window.fIcon(s.avatarIcon);
+    const name = (s && (s.name || s.login)) || 'U';
+    return `<span class="av-letter">${name.charAt(0).toUpperCase()}</span>`;
+  }
+
+  function applyAvatarEverywhere(s) {
+    const glyph = getAvatarGlyph(s);
+    // topbar avatar
+    document.querySelectorAll('.profile-btn .avatar.frog, .pm-head .big-avatar, #pc-avatar, #acct-avatar-glyph, .mail-r-avatar').forEach(el => {
+      // only the persistent identity avatars (not mail sender avatars)
+    });
+    const topAv = document.querySelector('.profile-btn .avatar.frog');
+    if (topAv) topAv.innerHTML = glyph;
+    const pmAv = document.querySelector('.pm-head .big-avatar');
+    if (pmAv) pmAv.innerHTML = glyph;
+    const pcAv = document.getElementById('pc-avatar');
+    if (pcAv) pcAv.innerHTML = glyph;
+    const acctAv = document.getElementById('acct-avatar-glyph');
+    if (acctAv) acctAv.innerHTML = glyph;
+  }
+
+  function loadAccountForm() {
+    const s = currentUser() || {};
+    const nameI = document.getElementById('acct-name');
+    const emailI = document.getElementById('acct-email');
+    const teamI = document.getElementById('acct-team');
+    if (nameI) nameI.value = s.name || '';
+    if (emailI) emailI.value = s.mail || mailAddrFor(s.login);
+    if (teamI) teamI.value = s.team || '';
+    applyAvatarEverywhere(s);
+  }
+
+  // Upload avatar
+  const avatarFile = document.getElementById('acct-avatar-file');
+  document.getElementById('acct-upload-btn')?.addEventListener('click', () => avatarFile?.click());
+  avatarFile?.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (!/image\/(png|jpeg|webp)/.test(file.type)) { alert('Только PNG, JPG или WEBP'); return; }
+    if (file.size > 2 * 1024 * 1024) { alert('Файл больше 2 МБ'); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const s = currentUser() || {};
+      s.avatarImg = reader.result;
+      delete s.avatarIcon;
+      localStorage.setItem('froject_session', JSON.stringify(s));
+      applyAvatarEverywhere(s);
+    };
+    reader.readAsDataURL(file);
+  });
+
+  // Cycle through icon avatars
+  document.getElementById('acct-avatar-cycle')?.addEventListener('click', () => {
+    const s = currentUser() || {};
+    const icons = window.FrojectAvatarIcons || ['frog'];
+    const cur = s.avatarIcon || 'frog';
+    const next = icons[(icons.indexOf(cur) + 1) % icons.length];
+    s.avatarIcon = next;
+    delete s.avatarImg;
+    localStorage.setItem('froject_session', JSON.stringify(s));
+    applyAvatarEverywhere(s);
+  });
+
+  // Save profile changes (name/email/team)
+  document.getElementById('acct-save-btn')?.addEventListener('click', () => {
+    const s = currentUser() || {};
+    const nameI = document.getElementById('acct-name');
+    const emailI = document.getElementById('acct-email');
+    const teamI = document.getElementById('acct-team');
+    if (nameI && nameI.value.trim()) s.name = nameI.value.trim();
+    if (emailI && emailI.value.trim()) s.mail = emailI.value.trim();
+    if (teamI && teamI.value.trim()) s.team = teamI.value.trim();
+    localStorage.setItem('froject_session', JSON.stringify(s));
+    // reflect across UI
+    const topName = document.getElementById('top-user-name');
+    if (topName) topName.textContent = s.name;
+    if (typeof applySessionUI === 'function') applySessionUI();
+    if (typeof renderProfileCenter === 'function') renderProfileCenter();
+    applyAvatarEverywhere(s);
+    const msg = document.getElementById('acct-saved-msg');
+    if (msg) { msg.hidden = false; setTimeout(() => msg.hidden = true, 2200); }
+  });
+
+  // Account logout button → full logout to landing
+  document.getElementById('acct-logout-btn')?.addEventListener('click', doFullLogout);
+
+  function doFullLogout() {
+    // clear session + transient state, keep users registry
+    localStorage.removeItem('froject_session');
+    localStorage.removeItem('froject_mail_seen');
+    sessionStorage.clear();
+    // fade out then redirect to landing
+    document.body.style.transition = 'opacity .4s ease';
+    document.body.style.opacity = '0';
+    setTimeout(() => { window.location.href = 'index.html'; }, 400);
+  }
+  // wire any existing logout triggers to full logout
+  document.getElementById('pm-logout')?.addEventListener('click', (e) => {
+    // existing handler may show modal; this ensures real logout if modal confirms
+  });
+  // Confirm-modal logout button (if present)
+  const logoutConfirmBtn = document.getElementById('logout-confirm');
+  if (logoutConfirmBtn) logoutConfirmBtn.addEventListener('click', doFullLogout);
+
+  // Load account form when profile modal opens
+  const profModalForAcct = document.getElementById('profile-modal');
+  if (profModalForAcct) {
+    const moAcct = new MutationObserver(() => {
+      if (profModalForAcct.classList.contains('show')) { loadAccountForm(); }
+    });
+    moAcct.observe(profModalForAcct, { attributes: true, attributeFilter: ['class'] });
+  }
+  // also when account tab clicked
+  document.querySelector('[data-prof-tab="prof-account"]')?.addEventListener('click', loadAccountForm);
+
+  /* ==========================================================
+     LONG-SESSION (CALM) MODE
+     ========================================================== */
+  const calmToggle = document.getElementById('calm-toggle');
+  function applyCalm(on) {
+    document.documentElement.classList.toggle('calm-mode', on);
+    localStorage.setItem('froject_calm', on ? '1' : '0');
+  }
+  if (calmToggle) {
+    calmToggle.checked = localStorage.getItem('froject_calm') === '1';
+    applyCalm(calmToggle.checked);
+    calmToggle.addEventListener('change', () => applyCalm(calmToggle.checked));
+  } else {
+    if (localStorage.getItem('froject_calm') === '1') document.documentElement.classList.add('calm-mode');
+  }
+
+  /* ==========================================================
+     PROFILE ANALYTICS CHARTS — donut, bars, team ring
+     ========================================================== */
+  function renderDonut() {
+    const wrap = document.getElementById('pc-donut');
+    if (!wrap) return;
+    const accentColor = (getComputedStyle(document.documentElement).getPropertyValue('--green-primary') || '#00FF88').trim() || '#00FF88';
+    const data = [
+      { label: 'Выполнено', value: 42, color: accentColor },
+      { label: 'В работе', value: 11, color: '#5A8FFF' },
+      { label: 'Просрочено', value: 5, color: '#FF7A7A' },
+    ];
+    const total = data.reduce((a, b) => a + b.value, 0);
+    const R = 52, C = 2 * Math.PI * R, cx = 70, cy = 70;
+    let offset = 0;
+    const segs = data.map(d => {
+      const frac = d.value / total;
+      const len = frac * C;
+      const seg = `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${d.color}" stroke-width="16"
+        stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-offset}" stroke-linecap="butt"
+        transform="rotate(-90 ${cx} ${cy})" style="filter:drop-shadow(0 0 6px ${d.color}88)"/>`;
+      offset += len;
+      return seg;
+    }).join('');
+    const pct = Math.round((data[0].value / total) * 100);
+    wrap.innerHTML = `<svg viewBox="0 0 140 140">
+      <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="16"/>
+      ${segs}
+      <text x="${cx}" y="${cy - 2}" text-anchor="middle" class="pc-donut-num">${pct}%</text>
+      <text x="${cx}" y="${cy + 16}" text-anchor="middle" class="pc-donut-sub">выполнено</text>
+    </svg>`;
+  }
+
+  function renderBars(id, data, unit) {
+    const wrap = document.getElementById(id);
+    if (!wrap) return;
+    const max = Math.max(...data.map(d => d.v), 1);
+    wrap.innerHTML = data.map((d, i) => `
+      <div class="pc-bar-col">
+        <div class="pc-bar-track">
+          <div class="pc-bar-fill" style="height:0%" data-target="${Math.round(d.v / max * 100)}"></div>
+        </div>
+        <span class="pc-bar-val mono">${d.v}</span>
+        <span class="pc-bar-lbl">${d.l}</span>
+      </div>
+    `).join('');
+    // animate fill
+    requestAnimationFrame(() => {
+      wrap.querySelectorAll('.pc-bar-fill').forEach((el, i) => {
+        setTimeout(() => { el.style.height = el.dataset.target + '%'; }, 60 + i * 50);
+      });
+    });
+  }
+
+  function renderTeamRing() {
+    const fill = document.getElementById('pc-team-ring-fill');
+    if (!fill) return;
+    const pct = 91, r = 50, circ = 2 * Math.PI * r;
+    fill.style.strokeDasharray = circ;
+    fill.style.strokeDashoffset = circ;
+    requestAnimationFrame(() => {
+      fill.style.transition = 'stroke-dashoffset 1.1s cubic-bezier(0.22,1,0.36,1)';
+      fill.style.strokeDashoffset = circ * (1 - pct / 100);
+    });
+  }
+
+  function renderAnalytics() {
+    renderDonut();
+    renderTeamRing();
+    renderBars('pc-bars-daily', [
+      { l: 'Пн', v: 6 }, { l: 'Вт', v: 9 }, { l: 'Ср', v: 7 },
+      { l: 'Чт', v: 11 }, { l: 'Пт', v: 8 }, { l: 'Сб', v: 3 }, { l: 'Вс', v: 1 },
+    ]);
+    renderBars('pc-bars-monthly', [
+      { l: 'Янв', v: 38 }, { l: 'Фев', v: 42 }, { l: 'Мар', v: 51 },
+      { l: 'Апр', v: 47 }, { l: 'Май', v: 58 }, { l: 'Июн', v: 62 },
+    ]);
+  }
+  // render analytics when its tab opens
+  document.querySelector('[data-prof-tab="prof-stats"]')?.addEventListener('click', () => setTimeout(renderAnalytics, 60));
+  // expose so the accent engine can recolor charts on change
+  try { window.renderAnalytics = renderAnalytics; } catch (e) {}
+
+  /* ==========================================================
+     PDF EXPORT — print-friendly stats report
+     ========================================================== */
+  document.getElementById('pc-export-pdf')?.addEventListener('click', () => {
+    const s = currentUser() || {};
+    const win = window.open('', '_blank');
+    if (!win) { alert('Разрешите всплывающие окна для экспорта PDF'); return; }
+    const today = new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+    win.document.write(`<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Froject — Отчёт</title>
+    <style>
+      *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,Segoe UI,Roboto,sans-serif}
+      body{padding:48px;color:#0F1722;background:#fff}
+      .h{display:flex;align-items:center;gap:12px;border-bottom:3px solid #00C46A;padding-bottom:18px;margin-bottom:28px}
+      .logo{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,#00FF88,#00D976)}
+      h1{font-size:24px;letter-spacing:-.02em}
+      .sub{color:#6B7280;font-size:13px;margin-top:4px}
+      .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:24px 0}
+      .kpi{border:1px solid #e5e7eb;border-radius:14px;padding:16px}
+      .kpi .v{font-size:30px;font-weight:800;color:#00A857}
+      .kpi .l{font-size:12px;color:#6B7280;margin-top:4px}
+      h2{font-size:16px;margin:28px 0 12px;color:#0F1722}
+      table{width:100%;border-collapse:collapse;font-size:13px}
+      td,th{text-align:left;padding:10px 12px;border-bottom:1px solid #eee}
+      th{color:#6B7280;font-weight:600;text-transform:uppercase;font-size:11px;letter-spacing:.05em}
+      .bar{height:10px;background:#eef2f5;border-radius:6px;overflow:hidden}
+      .bar>span{display:block;height:100%;background:linear-gradient(90deg,#00FF88,#00D976)}
+      .foot{margin-top:40px;color:#9CA3AF;font-size:11px;border-top:1px solid #eee;padding-top:16px}
+      @media print{body{padding:24px}}
+    </style></head><body>
+      <div class="h"><div class="logo"></div><div><h1>Froject — Отчёт о продуктивности</h1><div class="sub">${s.name || 'Пользователь'} · ${s.team || 'Команда'} · ${today}</div></div></div>
+      <div class="grid">
+        <div class="kpi"><div class="v">87%</div><div class="l">Эффективность</div></div>
+        <div class="kpi"><div class="v">42</div><div class="l">Задач выполнено</div></div>
+        <div class="kpi"><div class="v">1.8д</div><div class="l">Среднее время</div></div>
+        <div class="kpi"><div class="v">38ч</div><div class="l">Часов за неделю</div></div>
+      </div>
+      <h2>Распределение задач</h2>
+      <table><tr><th>Статус</th><th>Количество</th><th>Доля</th></tr>
+        <tr><td>Выполнено</td><td>42</td><td><div class="bar"><span style="width:72%"></span></div></td></tr>
+        <tr><td>В работе</td><td>11</td><td><div class="bar"><span style="width:19%"></span></div></td></tr>
+        <tr><td>Просрочено</td><td>5</td><td><div class="bar"><span style="width:9%"></span></div></td></tr>
+      </table>
+      <h2>Эффективность по неделям</h2>
+      <table><tr><th>Неделя</th><th>Эффективность</th><th>Часы</th></tr>
+        <tr><td>7 недель назад</td><td>71%</td><td>34ч</td></tr>
+        <tr><td>5 недель назад</td><td>75%</td><td>32ч</td></tr>
+        <tr><td>3 недели назад</td><td>74%</td><td>40ч</td></tr>
+        <tr><td>Текущая</td><td>87%</td><td>38ч</td></tr>
+      </table>
+      <h2>Продуктивность команды</h2>
+      <table><tr><th>Метрика</th><th>Значение</th></tr>
+        <tr><td>Общая продуктивность</td><td>91%</td></tr>
+        <tr><td>Задач выполнено</td><td>128 / 141</td></tr>
+        <tr><td>Прогресс за неделю</td><td>+14%</td></tr>
+        <tr><td>Активных участников</td><td>12</td></tr>
+      </table>
+      <div class="foot">Сгенерировано Froject Tracker · ${today}. Это демонстрационный отчёт.</div>
+      <script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script>
+    </body></html>`);
+    win.document.close();
+  });
+
+  // initial avatar application from session
+  applyAvatarEverywhere(currentUser() || {});
+
+  /* ==========================================================
+     FIX: ensure "Создать проект" (header) + quick-add work
+     ========================================================== */
+  // Header "Создать проект" button → reuse the form creation logic
+  const headerAddProject = document.getElementById('add-project');
+  if (headerAddProject) {
+    headerAddProject.addEventListener('click', () => {
+      if (headerAddProject.disabled) return;
+      const nameInput = document.getElementById('project-name');
+      const deadlineInput = document.getElementById('project-deadline');
+      const formBtn = document.getElementById('add-project-btn');
+      // if name empty, focus the form field for UX; else create directly
+      if (nameInput && !nameInput.value.trim()) {
+        nameInput.focus();
+        nameInput.classList.add('input-pulse');
+        setTimeout(() => nameInput.classList.remove('input-pulse'), 600);
+        return;
+      }
+      if (formBtn) formBtn.click();
+    });
+  }
 }); // ← закрываем DOMContentLoaded

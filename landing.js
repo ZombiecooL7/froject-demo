@@ -139,27 +139,53 @@
 
   // ---------- Nav burger (mobile) ----------
   const burger = document.getElementById('nav-burger');
-  const navLinks = document.querySelector('.nav-links');
+
+  // Build mobile menu element once
+  const mobileMenu = document.createElement('div');
+  mobileMenu.className = 'nav-mobile-menu';
+  mobileMenu.innerHTML = `
+    <a href="#product">Продукт</a>
+    <a href="#modules">Модули</a>
+    <a href="#ai">AI</a>
+    <a href="#pricing">Тарифы</a>
+    <a href="#about">О нас</a>
+    <div class="nav-mobile-divider"></div>
+    <div class="nav-mobile-cta">
+      <button class="btn-ghost" data-auth="login">Войти</button>
+      <button class="btn-primary" data-auth="register">Начать</button>
+    </div>
+  `;
+  document.body.appendChild(mobileMenu);
+
+  // Re-bind auth handlers for mobile menu buttons
+  mobileMenu.querySelectorAll('[data-auth]').forEach(btn => {
+    btn.addEventListener('click', () => { closeMobileMenu(); openAuth(btn.dataset.auth); });
+  });
+
+  function openMobileMenu() {
+    mobileMenu.classList.add('open');
+    burger.textContent = '✕';
+    burger.style.fontSize = '16px';
+  }
+  function closeMobileMenu() {
+    mobileMenu.classList.remove('open');
+    burger.textContent = '≡';
+    burger.style.fontSize = '20px';
+  }
+
   burger?.addEventListener('click', () => {
-    const open = navLinks.style.display === 'flex';
-    if (open) {
-      navLinks.style.display = '';
-    } else {
-      navLinks.style.display = 'flex';
-      navLinks.style.position = 'absolute';
-      navLinks.style.top = '60px';
-      navLinks.style.left = '0';
-      navLinks.style.right = '0';
-      navLinks.style.flexDirection = 'column';
-      navLinks.style.background = 'var(--bg-elev)';
-      navLinks.style.padding = '16px 20px';
-      navLinks.style.borderBottom = '1px solid var(--border)';
-      navLinks.style.gap = '12px';
+    mobileMenu.classList.contains('open') ? closeMobileMenu() : openMobileMenu();
+  });
+
+  // Close on link click
+  mobileMenu.querySelectorAll('a').forEach(a => a.addEventListener('click', closeMobileMenu));
+
+  // Close on outside tap
+  document.addEventListener('click', e => {
+    if (mobileMenu.classList.contains('open') && !mobileMenu.contains(e.target) && e.target !== burger) {
+      closeMobileMenu();
     }
   });
-  navLinks?.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
-    if (window.innerWidth <= 760) navLinks.style.display = '';
-  }));
 
   // ---------- Smooth scroll for nav anchors ----------
   document.querySelectorAll('a[href^="#"]').forEach(a => {
