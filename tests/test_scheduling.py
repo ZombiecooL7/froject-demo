@@ -284,3 +284,18 @@ def test_schedule_meeting_rejects_wrong_duration_without_creating_event():
         service.scheduleMeeting(ACTOR_ID, request(), selected)
 
     assert calendar.created_drafts == []
+
+
+def test_schedule_meeting_keeps_slot_after_earlier_cancellation():
+    service, calendar, _ = make_service(
+        busy_slots=[BusySlot("user-1", at(9), at(9, 30))]
+    )
+    meeting_request = request()
+    selected = service.proposeMeetingSlots(ACTOR_ID, meeting_request)[2]
+    assert selected.startsAt == at(10, 30)
+
+    calendar.busy_slots.clear()
+    event = service.scheduleMeeting(ACTOR_ID, meeting_request, selected)
+
+    assert event.startsAt == at(10, 30)
+    assert event.endsAt == at(11)
