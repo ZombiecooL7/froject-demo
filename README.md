@@ -56,6 +56,8 @@ python3 -m pytest -q
 - [Доска, WIP и Definition of Done](docs/board.md)
 - [План первого спринта](docs/sprint-1.md)
 - [Проверка MVP и границы тестирования](docs/verification.md)
+- [Ретроспектива](docs/retro.md)
+- [Сценарий защиты и контрольные вопросы](docs/defense.md)
 
 ## Структура репозитория
 
